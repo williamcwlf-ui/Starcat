@@ -21,18 +21,39 @@ const CONFIG = {
     { name: "Noah", role: "Owner", photo: "https://cdn.discordapp.com/avatars/1451553711515111526/564448e76e332f0a6bfb5e94bbbabc0d.webp?size=1024", bio: "Noah has been here since the Start." },
     { name: "Owner Three", role: "Co-owner", photo: "images/owner3.jpg", bio: "A short line about this owner." },
     { name: "Owner Four", role: "Co-owner", photo: "images/owner4.jpg", bio: "A short line about this owner." }
-  ]
+  ],
+  trust: {
+    name: "The Trust",
+    about: "Write a short introduction to your school trust here: who you are, what you believe in, and what you do for the schools in it.",
+    values: [
+      { title: "Value one", text: "Describe the first thing the trust stands for." },
+      { title: "Value two", text: "Describe the second thing the trust stands for." },
+      { title: "Value three", text: "Describe the third thing the trust stands for." }
+    ],
+    team: [
+      { name: "Trust Member One", role: "Chair of Trustees", photo: "", bio: "A short line about this person." },
+      { name: "Trust Member Two", role: "Chief Executive", photo: "", bio: "A short line about this person." },
+      { name: "Trust Member Three", role: "Director of Education", photo: "", bio: "A short line about this person." },
+      { name: "Trust Member Four", role: "Finance Director", photo: "", bio: "A short line about this person." }
+    ],
+    schools: [
+      { name: "School One", phase: "Primary", location: "Town", text: "A short description of this school.", link: "", logo: "", banner: "" },
+      { name: "School Two", phase: "Secondary", location: "Town", text: "A short description of this school.", link: "", logo: "", banner: "" },
+      { name: "School Three", phase: "Primary", location: "Town", text: "A short description of this school.", link: "", logo: "", banner: "" }
+    ]
+  }
 };
 
 // Find the current page and the site root (including GitHub Pages project sites).
 const pathname = location.pathname.replace(/\/+$/, "");
 const page = /(?:^|\/)groups(?:\.html)?$/.test(pathname) ? "groups"
+  : /(?:^|\/)trust(?:\.html)?$/.test(pathname) ? "trust"
   : /(?:^|\/)ownership(?:\.html)?$/.test(pathname) ? "ownership" : "home";
 const siteRoot = new URL("./", location.href);
 const route = name => new URL(name, siteRoot).pathname;
 const homeHref = siteRoot.pathname;
 
-document.title = page === "ownership" ? `Ownership | ${CONFIG.company}` : page === "groups" ? `Groups | ${CONFIG.company}` : CONFIG.company;
+document.title = page === "trust" ? `Trust | ${CONFIG.company}` : page === "ownership" ? `Ownership | ${CONFIG.company}` : page === "groups" ? `Groups | ${CONFIG.company}` : CONFIG.company;
 const nav = document.querySelector("header nav") || document.querySelector("nav");
 if (nav) {
   const logo = CONFIG.logo
@@ -42,6 +63,7 @@ if (nav) {
     <li><a href="${homeHref}"${page === "home" ? ' class="on" aria-current="page"' : ""}>Home</a></li>
     <li><a href="${route("ownership")}"${page === "ownership" ? ' class="on" aria-current="page"' : ""}>Ownership</a></li>
     <li><a href="${route("groups")}"${page === "groups" ? ' class="on" aria-current="page"' : ""}>Groups</a></li>
+    <li><a href="${route("trust")}"${page === "trust" ? ' class="on" aria-current="page"' : ""}>Trust</a></li>
   </ul>`;
 }
 const footer = document.querySelector("footer");
