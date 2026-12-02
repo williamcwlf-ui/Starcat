@@ -12,8 +12,8 @@ const CONFIG = {
     { title: "How we work", text: "Describe what makes your approach different." }
   ],
   groups: [
-    { title: "Starcat", subtitle: "Starcat is Galxeydogs siter company", link: "https://example.com", logo: "images/logo.png", banner: "images/bannerlogo.png" },
-    { title: "Galaxydog", subtitle: "is Starcat siter company", link: "https://onestud.cc.cd/", logo: "images/logoaxy.png", banner: "images/logoabanner.png" },
+    { title: "Starcat", subtitle: "Starcat is The Holders of Clor", link: "https://example.com", logo: "images/logo.png", banner: "images/bannerlogo.png" },
+    { title: "Galaxydog", subtitle: "We do what ever", link: "https://onestud.cc.cd/", logo: "images/logoaxy.png", banner: "images/logoabanner.png" },
     { title: "Group Three", subtitle: "A short description of what this group does and who it is for.", link: "https://example.com", logo: "", banner: "" }
   ],
   owners: [
