@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trust</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.t-wrap{max-width:1100px;margin:0;padding:0 6vw}
+.t-intro{margin-top:30px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:start}
+.t-intro p.lead{font-size:1.18rem;line-height:1.7;color:var(--ink)}
+.t-stats{display:flex;gap:14px;flex-wrap:wrap}
+.t-stat{flex:1 1 130px;border-top:2px solid var(--accent);padding-top:12px}
+.t-stat b{display:block;font:700 2.6rem/1 var(--head)}
+.t-stat span{color:var(--mute);font-size:.95rem}
+.t-values{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px}
+.t-values div{border-top:2px solid var(--accent);padding-top:14px}
+.t-values h3{font:700 1.25rem var(--head);margin-bottom:6px}
+.t-values p{color:var(--mute)}
+.t-sec{margin-top:70px}
+.t-sec h2{font:700 clamp(1.7rem,4vw,2.4rem)/1.15 var(--head)}
+.t-sec .sub{color:var(--mute);margin-top:4px}
+.t-grid{margin-top:26px;display:grid;gap:24px}
+.t-schools{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.t-card{position:relative;overflow:hidden;border-radius:24px;background:#eef3fd;color:#0b0b0b;box-shadow:0 22px 50px #0007}
+
+/* ---------- Star board (free-floating, throwable) ---------- */
+.sb-board{position:relative;margin-top:24px}
+.sb-arena{position:relative;width:100%;height:var(--ah,600px);touch-action:pan-y}
+
+/* each slot is a 230px box that physics moves with transform; only the star shape itself catches the pointer */
+.sb-slot{position:absolute;left:0;top:0;width:230px;height:230px;outline:none;pointer-events:none;will-change:transform;
+  cursor:grab;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.sb-trail{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.sb-slot{z-index:1}
+.sb-slot.drag{cursor:grabbing;z-index:8}
+.sb-slot:hover{z-index:3}
+.sb-slot.open{z-index:6;cursor:pointer}
+.sb-slot.drag:hover{z-index:8}
+.sb-float{position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 16px rgba(104,169,237,.42));transition:filter .4s}
+.sb-slot.drag .sb-float{filter:drop-shadow(0 0 28px rgba(140,195,255,.7))}
+.sb-slot.open .sb-float{filter:drop-shadow(0 0 26px rgba(104,169,237,.6))}
+
+.sb-shape{position:absolute;left:50%;top:50%;width:230px;height:230px;transform:translate(-50%,-50%);
+  pointer-events:none;transition:width .5s cubic-bezier(.3,1.3,.5,1),height .5s cubic-bezier(.3,1.3,.5,1)}
+
+/* both layers are clipped to the star; hit-testing follows the clip, so only the star itself is grabbable */
+.sb-rim,.sb-photo{position:absolute;pointer-events:auto;touch-action:none;clip-path:var(--sb-star);
+  transition:clip-path .5s cubic-bezier(.3,1.2,.5,1)}
+.sb-rim{inset:0;background:linear-gradient(145deg,#ffffff,#68a9ed 45%,#1871cd)}
+.sb-photo{inset:4%;background:linear-gradient(160deg,#1871cd,#0e4a91);overflow:hidden}
+.sb-init{position:absolute;inset:0;display:grid;place-items:center;font:700 56px var(--head);color:#cfe3fa}
+.sb-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s,filter .5s;
+  -webkit-user-drag:none;pointer-events:none}
+
+/* name / role / bio overlay */
+.sb-info{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:0 24px 24px;text-align:center}
+.sb-info::before,.sb-info::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .4s}
+.sb-info::before{background:linear-gradient(to top,rgba(5,14,30,.88) 0,rgba(5,14,30,.55) 38%,transparent 70%)}
+.sb-info::after{background:linear-gradient(to top,rgba(5,14,30,.95) 0,rgba(5,14,30,.88) 36%,rgba(5,14,30,.2) 62%,transparent 80%)}
+.sb-info>*{position:relative;z-index:1;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.sb-name{display:block;font:600 20px/1.2 var(--head);color:#fff}
+.sb-role{display:block;margin-top:3px;font-size:13px;color:#bcd8f8}
+.sb-bio{display:block;max-height:0;overflow:hidden;margin-top:0;font-size:14px;line-height:1.5;color:#e6f1ff;transition:max-height .5s,margin .5s}
+
+/* hover / tap-peek / keyboard focus: star -> rounded square */
+:is(.sb-shape:hover,.sb-slot.peek .sb-shape,.sb-slot.open .sb-shape,.sb-slot:focus-visible .sb-shape){width:246px;height:246px}
+:is(.sb-shape:hover,.sb-slot.peek .sb-shape,.sb-slot.open .sb-shape,.sb-slot:focus-visible .sb-shape) :is(.sb-rim,.sb-photo){clip-path:var(--sb-square)}
+:is(.sb-shape:hover,.sb-slot.peek .sb-shape,.sb-slot.open .sb-shape,.sb-slot:focus-visible .sb-shape) .sb-photo img{transform:scale(1.07)}
+:is(.sb-shape:hover,.sb-slot.peek .sb-shape,.sb-slot.open .sb-shape,.sb-slot:focus-visible .sb-shape) .sb-info::before{opacity:1}
+:is(.sb-shape:hover,.sb-slot.peek .sb-shape,.sb-slot.open .sb-shape,.sb-slot:focus-visible .sb-shape) .sb-info>*{opacity:1;transform:none}
+
+/* click: the square grows and the bio slides in */
+.sb-slot.open .sb-shape{width:310px;height:350px}
+.sb-slot.open .sb-photo img{filter:brightness(.92)}
+.sb-slot.open .sb-info::after{opacity:1}
+.sb-slot.open .sb-bio{max-height:150px;margin-top:10px}
+
+.sb-slot:focus-visible .sb-rim{background:linear-gradient(145deg,#fff,#fff)}
+
+@media(max-width:520px){.sb-slot.open .sb-shape{width:min(310px,86vw);height:350px}}
+@media(prefers-reduced-motion:reduce){
+  .sb-shape,.sb-rim,.sb-photo,.sb-photo img,.sb-info::before,.sb-info::after,.sb-info>*,.sb-bio{transition-duration:.01s}}
+
+.sb-board.full{margin:18px 0 0 -6vw;width:100vw}
+
+/* schools */
+.t-banner{position:relative;height:130px;background:linear-gradient(135deg,#68a9ed,#1871cd)}
+.t-banner img{display:block;width:100%;height:100%;object-fit:cover}
+.t-badge{position:absolute;left:24px;bottom:-30px;width:64px;height:64px;border-radius:50%;overflow:hidden;
+  background:linear-gradient(160deg,#124a8c,#004aad);box-shadow:0 0 0 4px #eef3fd;z-index:2}
+.t-badge span{position:absolute;inset:0;display:grid;place-items:center;font:700 22px var(--head);color:#fff}
+.t-badge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.t-sbody{padding:42px 26px 26px}
+.t-sbody h3{font:600 1.7rem/1.15 var(--head);letter-spacing:-.015em}
+.t-meta{margin-top:4px;color:#1871cd;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.t-sbody p{margin-top:10px;color:#666;font-size:.95rem;line-height:1.6}
+.t-sbody a{display:inline-block;margin-top:12px;color:#1871cd;font-size:.9rem;text-decoration:none}
+.t-sbody a:hover{text-decoration:underline}
+.t-empty{color:var(--mute);margin-top:20px}
+.t-end{height:90px}
+@media(max-width:760px){.t-intro{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<header><nav aria-label="Main"></nav></header>
+<main>
+  <div class="title">
+    <h1 id="ttitle">The Trust</h1>
+    <p id="tsub"></p>
+  </div>
+  <div class="t-wrap">
+    <section class="t-intro" aria-label="About the trust">
+      <p class="lead" id="tabout"></p>
+      <div class="t-stats" id="tstats"></div>
+    </section>
+    <div class="t-values" id="tvalues"></div>
+
+    <section class="t-sec" aria-labelledby="h-team">
+      <h2 id="h-team">The trust team</h2>
+      <p class="sub">The people who lead and look after the trust. Grab a star and fling it, hover to see who it is, click to read their bio.</p>
+      <div class="sb-board full" id="tteam"><div class="sb-arena" id="sbarena"></div></div>
+    </section>
+
+    <section class="t-sec" aria-labelledby="h-schools">
+      <h2 id="h-schools">Our schools</h2>
+      <p class="sub">The schools that are part of the trust.</p>
+      <div class="t-grid t-schools" id="tschools"></div>
+    </section>
+    <div class="t-end"></div>
+  </div>
+</main>
+<footer></footer>
+<script src="site.js"></script>
+<script>
+if (typeof CONFIG === "undefined") {
+  document.querySelector("main").insertAdjacentHTML("beforeend", "<p style='padding:6vw'>site.js did not load. Put site.js in the same folder as this page.</p>");
+  throw new Error("site.js missing");
+}
+const T = CONFIG.trust || {};
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const initials = n => String(n || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const shortLink = u => u.replace(/^https?:\/\//, "").replace(/\/$/, "");
+// image on top of an initials fallback; if the image is missing the initials stay
+function avatar(box, src, name) {
+  box.appendChild(el("span", "", initials(name)));
+  if (src) { const im = new Image(); im.alt = ""; im.onload = () => box.appendChild(im); im.src = src; }
+}
+
+$("ttitle").textContent = T.name || "The Trust";
+$("tsub").textContent = "The school trust behind " + CONFIG.company + ".";
+$("tabout").textContent = T.about || "";
+
+const team = T.team || [], schools = T.schools || [];
+const stats = $("tstats");
+[[schools.length, schools.length === 1 ? "school" : "schools"], [team.length, "on the trust team"]].forEach(([n, label]) => {
+  if (!n) return;
+  const d = el("div", "t-stat"); d.appendChild(el("b", "", n)); d.appendChild(el("span", "", label)); stats.appendChild(d);
+});
+(T.values || []).forEach(v => {
+  const d = el("div"); d.appendChild(el("h3", "", v.title)); d.appendChild(el("p", "", v.text)); $("tvalues").appendChild(d);
+});
+
+if (!team.length) $("tteam").replaceWith(el("p", "t-empty", "No team members yet. Add them to trust.team in site.js."));
+else (function (members) {
+/* ---- Build two polygons with the same number of points (star + rounded square)
+        so the browser can morph one into the other with a clip-path transition. ---- */
+const N = 80;                                   // 80 samples = 4.5deg steps, so every star tip is hit exactly
+const rad = d => d * Math.PI / 180;
+const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+
+function rayHit(verts, th) {                    // where a ray from (0,0) leaves a polygon
+  const d = [Math.cos(th), Math.sin(th)];
+  let best = 0;
+  for (let i = 0; i < verts.length; i++) {
+    const P = verts[i], Q = verts[(i + 1) % verts.length], e = [Q[0] - P[0], Q[1] - P[1]];
+    const den = cross(d, e); if (Math.abs(den) < 1e-9) continue;
+    const s = cross(P, e) / den, t = cross(P, d) / den;
+    if (t >= -1e-6 && t <= 1 + 1e-6 && s > best) best = s;
+  }
+  return best;
+}
+const fmt = pts => "polygon(" + pts.map(p => p[0].toFixed(2) + "% " + p[1].toFixed(2) + "%").join(",") + ")";
+
+const R = 50, INNER = 0.5, cy = 54.77;          // cy nudges the star down so it looks centred in its box
+const starVerts = Array.from({ length: 10 }, (_, i) => {
+  const a = rad(-90 + i * 36), r = i % 2 ? R * INNER : R;
+  return [Math.cos(a) * r, Math.sin(a) * r];
+});
+const starPts = [], sqPts = [], SQ_POWER = 5;   // higher = squarer corners
+for (let k = 0; k < N; k++) {
+  const th = rad(-90 + k * 360 / N);
+  const s = rayHit(starVerts, th);
+  starPts.push([50 + Math.cos(th) * s, cy + Math.sin(th) * s]);
+  const q = 50 * Math.pow(Math.pow(Math.abs(Math.cos(th)), SQ_POWER) + Math.pow(Math.abs(Math.sin(th)), SQ_POWER), -1 / SQ_POWER);
+  sqPts.push([50 + Math.cos(th) * q, 50 + Math.sin(th) * q]);
+}
+document.documentElement.style.setProperty("--sb-star", fmt(starPts));
+document.documentElement.style.setProperty("--sb-square", fmt(sqPts));
+
+/* ---- Space settings (tweak these) ---- */
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const GLIDE     = calm ? 6 : 1.5;     // how quickly a flung star slows to a stop (lower = glides further)
+const MAX_SPEED = 2600;               // fastest throw, px/s
+const TRAIL     = !calm;              // shooting-star trail
+const R_STAR = 104, R_OPEN = 168;     // edge margin for a star / an opened card
+const HALF = 115;                     // half of the 230px slot
+
+/* ---- Build the owners ---- */
+const arena = document.getElementById("sbarena"), slots = [], bodies = [];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+members.forEach((o, i) => {
+  const initials = o.name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+  const slot = document.createElement("div");
+  slot.className = "sb-slot"; slot.tabIndex = 0; slot.setAttribute("role", "button");
+  slot.setAttribute("aria-expanded", "false");
+  slot.setAttribute("aria-label", `${o.name}, ${o.role}. Press to show bio.`);
+  slot.innerHTML = `<div class="sb-float"><div class="sb-shape">
+      <div class="sb-rim"></div>
+      <div class="sb-photo">
+        <span class="sb-init">${esc(initials)}</span>
+        ${o.photo ? `<img src="${esc(o.photo)}" alt="" draggable="false">` : ""}
+        <div class="sb-info">
+          <span class="sb-name">${esc(o.name)}</span>
+          <span class="sb-role">${esc(o.role)}</span>
+          ${o.bio ? `<span class="sb-bio">${esc(o.bio)}</span>` : ""}
+        </div>
+      </div>
+    </div></div>`;
+  const img = slot.querySelector("img");
+  if (img) img.addEventListener("error", () => img.remove());   // missing photo -> initials stay inside the star
+  arena.appendChild(slot); slots.push(slot);
+  bodies.push({ el: slot, x: 0, y: 0, vx: 0, vy: 0, r: R_STAR, drag: null, open: false, hist: [], tr: [] });
+});
+
+/* ---- Arena layout ---- */
+const trail = document.createElement("canvas"); trail.className = "sb-trail"; trail.setAttribute("aria-hidden", "true");
+arena.insertBefore(trail, arena.firstChild);
+const tctx = trail.getContext("2d");
+let W = 0, H = 0, gridCols = 0;
+function layout(force) {
+  W = arena.clientWidth;
+  const cols = Math.max(1, Math.min(bodies.length, Math.floor(Math.min(W, 1088) / 250)));
+  const rows = Math.ceil(bodies.length / cols);
+  H = rows === 1 ? 470 : rows * 270 + 40;
+  arena.style.setProperty("--ah", H + "px");
+  const dpr = devicePixelRatio || 1;
+  trail.width = W * dpr; trail.height = H * dpr; tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (force || cols !== gridCols) {
+    gridCols = cols;
+    const span = Math.min(W, 1088), x0 = (W - span) / 2, cw = span / cols;
+    bodies.forEach((b, i) => {
+      const c = i % cols, r = Math.floor(i / cols);
+      b.x = x0 + cw * (c + .5);
+      b.y = rows === 1 ? H / 2 : 135 + r * 270;
+      b.vx = b.vy = 0;
+    });
+  } else bodies.forEach(b => { b.x = Math.min(Math.max(b.x, R_STAR), W - R_STAR); b.y = Math.min(Math.max(b.y, R_STAR), H - R_STAR); });
+}
+layout(true);
+addEventListener("resize", () => layout(false));
+
+/* ---- Open / close / peek ---- */
+const closeAll = except => bodies.forEach(b => {
+  if (b.el === except) return;
+  b.el.classList.remove("open", "peek"); b.el.setAttribute("aria-expanded", "false");
+  b.open = false; b.r = R_STAR;
+});
+function setOpen(b, on) {
+  b.el.classList.toggle("open", on); b.el.setAttribute("aria-expanded", String(on));
+  b.open = on; b.r = on ? R_OPEN : R_STAR;
+  if (on) { b.vx = b.vy = 0; b.el.classList.remove("peek"); } else b.el.classList.remove("peek");
+}
+
+/* ---- Pointer: drag to throw, tap to open ---- */
+let pointerType = "mouse";
+bodies.forEach(b => {
+  const slot = b.el;
+  slot.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    pointerType = e.pointerType;
+    const r = arena.getBoundingClientRect();
+    b.drag = { id: e.pointerId, ox: b.x - (e.clientX - r.left), oy: b.y - (e.clientY - r.top),
+               tx: b.x, ty: b.y, sx: e.clientX, sy: e.clientY, moved: 0 };
+    b.hist = [];
+  });
+  slot.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeAll(slot); setOpen(b, !b.open); }
+  });
+});
+addEventListener("pointermove", e => {
+  for (const b of bodies) {
+    const d = b.drag; if (!d || d.id !== e.pointerId) continue;
+    d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.sx, e.clientY - d.sy));
+    if (d.moved > 6 && !b.open) {                       // an opened card can't be thrown, only tapped shut
+      if (!b.el.classList.contains("drag")) { b.el.classList.add("drag"); closeAll(b.el); b.el.classList.remove("peek"); }
+      const r = arena.getBoundingClientRect();
+      d.tx = e.clientX - r.left + d.ox; d.ty = e.clientY - r.top + d.oy;
+    }
+  }
+});
+const release = e => {
+  for (const b of bodies) {
+    const d = b.drag; if (!d || d.id !== e.pointerId) continue;
+    b.drag = null; b.el.classList.remove("drag");
+    if (d.moved <= 6 || b.open) {                       // a tap, not a throw
+      if (d.moved <= 6) {
+        closeAll(b.el);
+        if (pointerType === "touch" && !b.open && !b.el.classList.contains("peek")) b.el.classList.add("peek");   // touch: 1st tap = name, 2nd = bio
+        else setOpen(b, !b.open);
+      }
+      continue;
+    }
+    // throw: velocity from the last ~90ms of movement
+    const now = performance.now(), h = b.hist.filter(p => now - p.t < 90);
+    if (h.length >= 2) {
+      const f = h[0], l = h[h.length - 1], dt = Math.max(.016, (l.t - f.t) / 1000);
+      let vx = (l.x - f.x) / dt, vy = (l.y - f.y) / dt;
+      const sp = Math.hypot(vx, vy);
+      if (sp > MAX_SPEED) { vx *= MAX_SPEED / sp; vy *= MAX_SPEED / sp; }
+      b.vx = vx; b.vy = vy;
+    } else b.vx = b.vy = 0;
+  }
+};
+addEventListener("pointerup", release);
+addEventListener("pointercancel", release);
+addEventListener("pointerdown", e => { if (!e.target.closest(".sb-slot")) closeAll(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
+
+/* ---- Physics loop ---- */
+let last = performance.now();
+(function tick(now) {
+  const dt = Math.max(.001, Math.min(.033, (now - last) / 1000)); last = now;
+
+  for (const b of bodies) {
+    if (b.drag && b.el.classList.contains("drag")) {      // follow the pointer, staying inside the walls
+      const px = b.x, py = b.y, k = Math.min(1, dt * 28);
+      b.x += (Math.min(Math.max(b.drag.tx, R_STAR), W - R_STAR) - b.x) * k;
+      b.y += (Math.min(Math.max(b.drag.ty, R_STAR), H - R_STAR) - b.y) * k;
+      b.vx = (b.x - px) / dt; b.vy = (b.y - py) / dt;
+      b.hist.push({ t: now, x: b.x, y: b.y }); if (b.hist.length > 12) b.hist.shift();
+    } else if (b.open) {                                  // opened card: ease inside the walls and stay put
+      const hx = Math.min(155, W / 2), hy = 175;
+      b.x += (Math.min(Math.max(b.x, hx), W - hx) - b.x) * Math.min(1, dt * 10);
+      b.y += (Math.min(Math.max(b.y, hy), H - hy) - b.y) * Math.min(1, dt * 10);
+      b.vx = b.vy = 0;
+    } else {                                              // at rest until pulled; a flung star glides, then stops where it ends up
+      const f = Math.exp(-GLIDE * dt); b.vx *= f; b.vy *= f;
+      if (Math.hypot(b.vx, b.vy) < 6) b.vx = b.vy = 0;
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      const r = b.r;                                       // edges: stop, no bounce
+      if (b.x < r) { b.x = r; if (b.vx < 0) b.vx = 0; } else if (b.x > W - r) { b.x = W - r; if (b.vx > 0) b.vx = 0; }
+      if (b.y < r) { b.y = r; if (b.vy < 0) b.vy = 0; } else if (b.y > H - r) { b.y = H - r; if (b.vy > 0) b.vy = 0; }
+    }
+  }
+
+  // shooting-star trails: a tapered streak behind any star that is moving fast
+  tctx.clearRect(0, 0, W, H);
+  for (const b of bodies) {
+    b.tr.unshift({ x: b.x, y: b.y }); if (b.tr.length > 26) b.tr.pop();
+    if (!TRAIL) continue;
+    const a = Math.min(1, Math.max(0, (Math.hypot(b.vx, b.vy) - 140) / 800));
+    if (a < .02 || b.tr.length < 3) continue;
+    tctx.globalCompositeOperation = "lighter"; tctx.lineCap = "round";
+    const n = b.tr.length;
+    for (let i = n - 1; i > 0; i--) {
+      const t = 1 - i / n, p = b.tr[i], q = b.tr[i - 1];
+      tctx.beginPath(); tctx.moveTo(p.x, p.y); tctx.lineTo(q.x, q.y);
+      tctx.strokeStyle = `rgba(104,169,237,${(.32 * t * t * a).toFixed(3)})`; tctx.lineWidth = 78 * t * a + 2; tctx.stroke();
+      tctx.strokeStyle = `rgba(255,255,255,${(.75 * t * t * a).toFixed(3)})`;  tctx.lineWidth = 16 * t * a + 1; tctx.stroke();
+    }
+    tctx.globalCompositeOperation = "source-over";
+  }
+
+  for (const b of bodies) b.el.style.transform = `translate3d(${(b.x - HALF).toFixed(2)}px,${(b.y - HALF).toFixed(2)}px,0)`;
+  requestAnimationFrame(tick);
+})(performance.now());
+
+})(team);
+
+if (!schools.length) $("tschools").replaceWith(el("p", "t-empty", "No schools yet. Add them to trust.schools in site.js."));
+else schools.forEach(s => {
+  const c = el("article", "t-card"), ban = el("div", "t-banner"), badge = el("div", "t-badge");
+  if (s.banner) { const im = new Image(); im.alt = ""; im.onload = () => ban.appendChild(im); im.src = s.banner; }
+  avatar(badge, s.logo, s.name); ban.appendChild(badge);
+  const body = el("div", "t-sbody");
+  body.appendChild(el("h3", "", s.name));
+  const meta = [s.phase, s.location].filter(Boolean).join(" · "); if (meta) body.appendChild(el("div", "t-meta", meta));
+  if (s.text) body.appendChild(el("p", "", s.text));
+  if (s.link) { const a = el("a", "", shortLink(s.link)); a.href = s.link; a.target = "_blank"; a.rel = "noopener"; body.appendChild(a); }
+  c.appendChild(ban); c.appendChild(body); $("tschools").appendChild(c);
+});
+</script>
+</body>
+</html>
