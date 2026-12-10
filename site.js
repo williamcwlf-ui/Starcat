@@ -125,13 +125,3 @@ if (footer) footer.innerHTML = `© ${new Date().getFullYear()} ${CONFIG.company}
   addEventListener("resize", () => { resize(); if (reducedMotion) frame(last); });
   resize(); frame(last);
 })();
-
-// Psstly embed
-(function () {
-  if (document.querySelector('script[src="https://psstly.app/embed.js"]')) return;
-  const script = document.createElement("script");
-  script.src = "https://psstly.app/embed.js";
-  script.dataset.site = "SUj63d7RHk0q9pFxzGVM";
-  script.async = true;
-  document.head.appendChild(script);
-})();
