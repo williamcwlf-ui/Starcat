@@ -79,6 +79,12 @@
 <footer></footer>
 <script src="site.js"></script>
 <script>
+// ===== EDIT THIS PART: the owners =====
+const OWNERS = [
+  { name: "William Lumen", role: "CEO", photo: "images/owner1.jpg", bio: "William is the heart of this Company" }
+];
+// ===== STOP EDITING HERE =====
+
 if (typeof CONFIG === "undefined") {
   document.querySelector("main").insertAdjacentHTML("beforeend", "<p style='padding:6vw'>site.js did not load. Put site.js in the same folder as this page.</p>");
   throw new Error("site.js missing");
@@ -131,7 +137,7 @@ const HALF = 115;                     // half of the 230px slot
 const arena = document.getElementById("sbarena"), slots = [], bodies = [];
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-CONFIG.owners.forEach((o, i) => {
+OWNERS.forEach((o, i) => {
   const initials = o.name.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
   const slot = document.createElement("div");
   slot.className = "sb-slot"; slot.tabIndex = 0; slot.setAttribute("role", "button");
